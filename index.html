@@ -135,7 +135,7 @@ svg.dg text{font-family:Archivo,sans-serif}
   <ul class="songs" id="songs"></ul>
   <div class="empty hide" id="empty"></div>
   <p class="status" id="status">Caricamento…</p>
-  <div style="height:90px"></div>
+  <div style="text-align:center;margin:6px 0 90px"><button class="btn sec" id="manBtn">✏️ Aggiungi manualmente</button></div>
   <button class="fab" id="add" aria-label="Chiedi canzoni a Daniele" style="background:#25D366"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 00-7.8 13.5L3 21l4.6-1.2A9 9 0 1012 3z" fill="#fff" stroke="none"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.5-2-1.5-2.5-2.5l.8-1-1-2z" fill="#25D366" stroke="none"/></svg></button>
 </main>
 
@@ -332,10 +332,10 @@ function ask(msg,ok,cb){$('panel').innerHTML=`<h2>${esc(msg)}</h2><div class="ro
 
 /* ---------- menu, backup ---------- */
 function menu(){const inSong=!!cur&&!$('vSong').classList.contains('hide');
-  $('panel').innerHTML=`<h2>Menu</h2><div class="menu"><button id="mAsk">💬 Chiedi canzoni a Daniele</button><button id="mLook">Aspetto: tema e colore accordi</button>${inSong?`<p class="hint" style="margin:8px 0 2px">Stato della canzone</p><div class="stbtns" id="mLearn">${[['learning','Da imparare'],['practicing','In esercizio'],['learned','Imparata']].map(([v,t])=>`<button data-st="${v}" aria-pressed="${(cur.status||'learning')===v}"${v==='practicing'?' class="stpr"':''}>${t}</button>`).join('')}</div><button id="mReset">Riporta il tono a 0</button><button id="mCopy">Copia testo e accordi</button>`:''}<button id="mBk">Copia backup di tutte le canzoni</button>${PWA?'<button id="mBkF">Salva backup su file</button>':''}<button id="mImp">Importa backup</button>${OFF||PWA?'':'<button id="mOff">Scarica versione offline (solo consultazione)</button>'}</div><p class="hint">${OFF?'Versione offline: solo consultazione. Per aggiungere o modificare canzoni usa l\'app online e scarica di nuovo questo file.':mode==='cloud'?'Le canzoni sono salvate nel tuo account: le ritrovi su qualsiasi dispositivo.':'Le canzoni sono salvate solo su questo dispositivo.'}</p><div class="row"><button class="btn sec" id="cl">Chiudi</button></div>`;
+  $('panel').innerHTML=`<h2>Menu</h2><div class="menu"><button id="mMan">✏️ Aggiungi manualmente</button><button id="mLook">Aspetto: tema e colore accordi</button>${inSong?`<p class="hint" style="margin:8px 0 2px">Stato della canzone</p><div class="stbtns" id="mLearn">${[['learning','Da imparare'],['practicing','In esercizio'],['learned','Imparata']].map(([v,t])=>`<button data-st="${v}" aria-pressed="${(cur.status||'learning')===v}"${v==='practicing'?' class="stpr"':''}>${t}</button>`).join('')}</div><button id="mReset">Riporta il tono a 0</button><button id="mCopy">Copia testo e accordi</button>`:''}<button id="mBk">Copia backup di tutte le canzoni</button>${PWA?'<button id="mBkF">Salva backup su file</button>':''}<button id="mImp">Importa backup</button>${OFF||PWA?'':'<button id="mOff">Scarica versione offline (solo consultazione)</button>'}</div><p class="hint">${OFF?'Versione offline: solo consultazione. Per aggiungere o modificare canzoni usa l\'app online e scarica di nuovo questo file.':mode==='cloud'?'Le canzoni sono salvate nel tuo account: le ritrovi su qualsiasi dispositivo.':'Le canzoni sono salvate solo su questo dispositivo.'}</p><div class="row"><button class="btn sec" id="cl">Chiudi</button></div>`;
   $('cl').onclick=closeModal;$('mLook').onclick=lookUI;
   if(inSong){$('mLearn').onclick=e=>{const b=e.target.closest('button[data-st]');if(!b)return;changeSong({status:b.dataset.st});closeModal()};$('mReset').onclick=()=>{changeSong({tr:0,capo:0});closeModal()};$('mCopy').onclick=()=>copy(cur.title+(cur.artist?' – '+cur.artist:'')+'\n\n'+$('sheet').textContent)}
-  $('mAsk').onclick=askUI;
+  $('mMan').onclick=()=>{closeModal();location.hash='new'};
   $('mBk').onclick=()=>copy(backupJSON());
   $('mImp').onclick=importUI;if($('mBkF'))$('mBkF').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupJSON()],{type:'application/json'}));a.download='canzoniere-sergio-backup.json';a.click()};if($('mOff'))$('mOff').onclick=exportOffline;openModal()}
 function backupJSON(){return JSON.stringify({app:'canzoni',v:1,songs:songs.map(({id,title,artist,status,notes,spotify,source,body,tr,capo,created})=>({id,title,artist,status,notes,spotify,source,body,tr,capo,created}))})}
@@ -370,7 +370,7 @@ addEventListener('hashchange',route);
 /* ---------- events ---------- */
 $('back').onclick=()=>{if(!$('vOnline').classList.contains('hide')){location.hash='';return}location.hash=$('vEdit').classList.contains('hide')||!editing?'':'song-'+editing.id};
 $('editBtn').onclick=()=>{location.hash='edit-'+cur.id};
-$('menuBtn').onclick=menu;$('add').onclick=askUI;
+$('menuBtn').onclick=menu;$('add').onclick=askUI;$('manBtn').onclick=()=>{location.hash='new'};
 $('q').oninput=renderList;$('sort').onchange=e=>{prefs.sort=e.target.value;savePrefs();renderList()};
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(b){prefs.filter=b.dataset.f;savePrefs();renderList()}};
 $('scrim').onclick=e=>{if(e.target===$('scrim'))closeModal()};
