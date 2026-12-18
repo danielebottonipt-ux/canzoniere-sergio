@@ -141,7 +141,7 @@ svg.dg text{font-family:Archivo,sans-serif}
 
 <main id="vSong" class="hide">
   <div class="info" id="info"></div>
-  <a class="spot" id="spot" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><path d="M6.5 9.3c3.7-1.1 8-.8 11.2 1M7.2 12.3c3-.9 6.5-.6 9.2.9M7.8 15.1c2.4-.6 5-.4 7.2.8" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span id="spotT">Ascolta su Spotify</span></a>
+  <a class="spot" id="spot" target="_blank" rel="noopener" style="background:#ff0000;color:#fff"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="#fff"/><path d="M10 8.5v7l6-3.5z" fill="#ff0000"/></svg><span id="spotT">Guarda su YouTube</span></a>
   <div class="notes hide" id="notes"></div>
   <div class="used" id="used"></div>
   <pre class="sheet" id="sheet"></pre>
@@ -176,7 +176,7 @@ svg.dg text{font-family:Archivo,sans-serif}
       <div><label for="fStatus">Stato</label><select id="fStatus"><option value="learning">Da imparare</option><option value="practicing">In esercizio</option><option value="learned">Imparata</option></select></div>
     </div>
     <datalist id="artists"></datalist>
-    <label for="fSpot">Link Spotify (da Spotify: Condividi → Copia link al brano)</label><input id="fSpot" type="url" inputmode="url" placeholder="https://open.spotify.com/track/…">
+    <label for="fSpot" style="display:none">Link Spotify (da Spotify: Condividi → Copia link al brano)</label><input id="fSpot" style="display:none" type="url" inputmode="url" placeholder="https://open.spotify.com/track/…">
     <label for="fNotes">Note (ritmica, capotasto, link video…)</label><input id="fNotes">
     <label for="fBody">Testo e accordi</label>
     <textarea id="fBody" spellcheck="false" placeholder="       LAm
@@ -303,7 +303,7 @@ function renderSong(){const s=cur;if(!s)return;const shift=shiftOf(s),used=new M
   $('used').innerHTML=prefs.dg?shown.map(([nm,c])=>{const f=shapes((c.r+shift+12)%12,prefs.simp?simpQ(c.q):c.q)[0];return`<button data-c="${esc(nm)}"><b>${esc(nm)}</b>${f?diagram(f,64):''}</button>`}).join(''):'';
   const fl=firstChord(s.body);
   $('info').innerHTML=[fl?`Tonalità <b>${esc(chordText(fl,s.tr||0,s,true))}</b>`:'',s.status==='learned'?'<b>Imparata</b>':s.status==='practicing'?'<b class="stpr">In esercizio</b>':'Da imparare'].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
-  {const u=/^https:\/\/open\.spotify\.com\//.test(s.spotify||'');$('spot').href=u?s.spotify:'https://open.spotify.com/search/'+encodeURIComponent(s.title+' '+(s.artist||''));$('spotT').textContent=u?'Ascolta su Spotify':'Cerca su Spotify'}
+  {$('spot').href='https://www.youtube.com/results?search_query='+encodeURIComponent(s.title+' '+(s.artist||''));$('spotT').textContent='Guarda su YouTube'}
   $('notes').classList.toggle('hide',!s.notes);$('notes').textContent=s.notes||'';
   $('trV').textContent=(s.tr>0?'+':'')+(s.tr||0);
   $('fsV').textContent=prefs.fs;$('sheet').style.setProperty('--fs',prefs.fs+'px');
