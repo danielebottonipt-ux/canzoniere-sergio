@@ -319,10 +319,10 @@ function showChord(nm){const e=shown.find(x=>x[0]===nm);if(!e)return;const c=e[1
 
 /* ---------- autoscroll ---------- */
 let playing=false,last=0,acc=0,wl=null;
-function tick(t){if(!playing)return;const dt=last?Math.min(t-last,100):16;last=t;acc+=(4+prefs.speed*5)*dt/1000;if(acc>=1){const n=Math.floor(acc);acc-=n;window.scrollBy(0,n);if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setPlay(false);return}}requestAnimationFrame(tick)}
+function tick(t){if(!playing)return;const dt=last?Math.min(t-last,100):16;last=t;acc+=(3+(prefs.speed-1)*4.5)*dt/1000;if(acc>=1){const n=Math.floor(acc);acc-=n;window.scrollBy(0,n);if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setPlay(false);return}}requestAnimationFrame(tick)}
 async function setPlay(on){playing=on;$('play').textContent=on?'❚❚':'▶';$('play').setAttribute('aria-label',on?'Ferma scorrimento':'Avvia scorrimento');
   if(on){last=0;acc=0;requestAnimationFrame(tick);try{wl=await navigator.wakeLock?.request('screen')}catch{}}else{try{await wl?.release()}catch{}wl=null}}
-function speedToast(){toast('Velocità '+prefs.speed+' di 10')}
+function speedToast(){toast('Velocità '+prefs.speed+' di 15')}
 
 /* ---------- modal / toast ---------- */
 function openModal(){$('scrim').classList.remove('hide')}
@@ -383,7 +383,7 @@ $('fsM').onclick=()=>pref('fs',Math.max(10,prefs.fs-1));$('fsP').onclick=()=>pre
 $('simp').onclick=()=>{pref('simp',!prefs.simp);toast(prefs.simp?'Accordi semplificati':'Accordi originali')};$('nota').onclick=()=>pref('nota',prefs.nota==='it'?'en':'it');$('dgBtn').onclick=()=>pref('dg',!prefs.dg);
 $('moreBtn').onclick=()=>$('tools').classList.toggle('open');
 $('play').onclick=()=>setPlay(!playing);
-$('spM').onclick=()=>{prefs.speed=Math.max(1,prefs.speed-1);savePrefs();speedToast()};$('spP').onclick=()=>{prefs.speed=Math.min(10,prefs.speed+1);savePrefs();speedToast()};
+$('spM').onclick=()=>{prefs.speed=Math.max(1,prefs.speed-1);savePrefs();speedToast()};$('spP').onclick=()=>{prefs.speed=Math.min(15,prefs.speed+1);savePrefs();speedToast()};
 $('sheet').onclick=e=>{const c=e.target.closest('.ch');if(c)showChord(c.dataset.c)};
 $('used').onclick=e=>{const c=e.target.closest('button');if(c)showChord(c.dataset.c)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlay(false)});
