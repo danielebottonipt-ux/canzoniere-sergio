@@ -88,6 +88,7 @@ pre.sheet{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:va
 .scrim{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .panel{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .panel h2{margin:0 0 6px;font-size:22px}
+.tun{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 12px}.tnn{font-family:'JetBrains Mono',monospace;font-size:56px;font-weight:700;color:var(--chord);min-height:68px}.tnn.ok{color:#1d9a50}.tnm{position:relative;width:100%;max-width:320px;height:34px;border-radius:17px;background:linear-gradient(90deg,#d9534f33,#1d9a5055 45%,#1d9a5055 55%,#d9534f33)}.tnz{position:absolute;left:50%;top:0;bottom:0;width:2px;background:currentColor;opacity:.5}.tnk{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;border-radius:3px;background:var(--chord);left:50%;transition:left .12s}.tnk.ok{background:#1d9a50}.tnl{display:flex;justify-content:space-between;width:100%;max-width:320px;font-size:12px;color:var(--mute)}.tns{font-size:14px;text-align:center;min-height:40px}.tnb{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}.tnb button{display:flex;flex-direction:column;align-items:center;padding:10px 2px;border-radius:12px;background:var(--bg);border:1px solid #8884}.tnb b{font-size:16px;color:var(--chord)}.tnb small{font-size:10px;color:var(--mute)}
 .big{display:flex;flex-direction:column;align-items:center;gap:6px}
 .big .nm{font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;color:var(--chord)}
 .vr{display:flex;align-items:center;gap:14px;color:var(--mute);font-size:14px}
@@ -312,9 +313,16 @@ function renderSong(){const s=cur;if(!s)return;const shift=shiftOf(s),used=new M
 }
 let saveT=null;
 function changeSong(p){Object.assign(cur,p);renderSong();clearTimeout(saveT);const s={...cur};saveT=setTimeout(()=>{saveT=null;put(s).catch(()=>{})},900)}
+/* ---------- suono accordi (chitarra sintetica, funziona offline) ---------- */
+let AC=null;const TUNE=[40,45,50,55,59,64];
+function pluck(ctx,midi,when){const sr=ctx.sampleRate,f=440*Math.pow(2,(midi-69)/12),dur=2.6,n=Math.floor(sr*dur),buf=ctx.createBuffer(1,n,sr),d=buf.getChannelData(0),p=Math.max(2,Math.round(sr/f)),loss=.996;
+  const ring=new Float32Array(p);for(let i=0;i<p;i++)ring[i]=Math.random()*2-1;let lp=0;for(let i=0;i<p;i++){lp=lp*.5+ring[i]*.5;ring[i]=lp}
+  let k=0;for(let i=0;i<n;i++){const a=ring[k],b=ring[(k+1)%p];d[i]=a;ring[k]=(a+b)*.5*loss;k=(k+1)%p}
+  const s=ctx.createBufferSource();s.buffer=buf;const g=ctx.createGain();g.gain.setValueAtTime(.45,when);g.gain.setTargetAtTime(0,when+dur-.5,.15);s.connect(g);g.connect(ctx.destination);s.start(when)}
+function playChord(f,gapMs){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();let t=AC.currentTime+.05;f.forEach((v,i)=>{if(v==null)return;pluck(AC,TUNE[i]+v,t);t+=gapMs/1000})}catch(e){toast('Audio non disponibile su questo dispositivo')}}
 function showChord(nm){const e=shown.find(x=>x[0]===nm);if(!e)return;const c=e[1],shift=shiftOf(cur),list=shapes((c.r+shift+12)%12,prefs.simp?simpQ(c.q):c.q);let i=0;
-  const draw=()=>{$('panel').innerHTML=`<div class="big"><span class="nm">${esc(nm)}</span>${list.length?diagram(list[i],180):'<p>Diagramma non disponibile per questo accordo.</p>'}${list.length>1?`<div class="vr"><button id="vp" aria-label="Posizione precedente">‹</button><span>Posizione ${i+1} di ${list.length}</span><button id="vn" aria-label="Posizione successiva">›</button></div>`:''}${c.b!=null&&!prefs.simp?'<p class="hint">Basso indicato dopo la barra: suonalo come nota più grave.</p>':''}</div><div class="row" style="justify-content:center"><button class="btn sec" id="cl">Chiudi</button></div>`;
-    $('cl').onclick=closeModal;if($('vp')){$('vp').onclick=()=>{i=(i+list.length-1)%list.length;draw()};$('vn').onclick=()=>{i=(i+1)%list.length;draw()}}};
+  const draw=()=>{$('panel').innerHTML=`<div class="big"><span class="nm">${esc(nm)}</span>${list.length?diagram(list[i],180):'<p>Diagramma non disponibile per questo accordo.</p>'}${list.length>1?`<div class="vr"><button id="vp" aria-label="Posizione precedente">‹</button><span>Posizione ${i+1} di ${list.length}</span><button id="vn" aria-label="Posizione successiva">›</button></div>`:''}${c.b!=null&&!prefs.simp?'<p class="hint">Basso indicato dopo la barra: suonalo come nota più grave.</p>':''}</div><div class="row" style="justify-content:center;flex-wrap:wrap">${list.length?'<button class="btn" id="pl">▶ Ascolta</button><button class="btn sec" id="pa">▶ Corda per corda</button>':''}<button class="btn sec" id="cl">Chiudi</button></div>`;
+    $('cl').onclick=closeModal;if($('pl')){$('pl').onclick=()=>playChord(list[i],45);$('pa').onclick=()=>playChord(list[i],420)}if($('vp')){$('vp').onclick=()=>{i=(i+list.length-1)%list.length;draw()};$('vn').onclick=()=>{i=(i+1)%list.length;draw()}}};
   draw();openModal()}
 
 /* ---------- autoscroll ---------- */
@@ -326,19 +334,50 @@ function speedToast(){toast('Velocità '+prefs.speed+' di 15')}
 
 /* ---------- modal / toast ---------- */
 function openModal(){$('scrim').classList.remove('hide')}
-function closeModal(){$('scrim').classList.add('hide')}
+function closeModal(){$('scrim').classList.add('hide');stopTuner()}
 let tt;function toast(m){let e=document.querySelector('.toast');if(!e){e=document.createElement('div');e.className='toast';document.body.append(e)}e.textContent=m;clearTimeout(tt);tt=setTimeout(()=>e.remove(),1800)}
 function ask(msg,ok,cb){$('panel').innerHTML=`<h2>${esc(msg)}</h2><div class="row"><button class="btn del" id="ok">${esc(ok)}</button><button class="btn sec" id="no">Annulla</button></div>`;$('ok').onclick=()=>{closeModal();cb()};$('no').onclick=closeModal;openModal()}
 
 /* ---------- menu, backup ---------- */
 function menu(){const inSong=!!cur&&!$('vSong').classList.contains('hide');
-  $('panel').innerHTML=`<h2>Menu</h2><div class="menu"><button id="mMan">✏️ Aggiungi manualmente</button><button id="mLook">Aspetto: tema e colore accordi</button>${inSong?`<p class="hint" style="margin:8px 0 2px">Stato della canzone</p><div class="stbtns" id="mLearn">${[['learning','Da imparare'],['practicing','In esercizio'],['learned','Imparata']].map(([v,t])=>`<button data-st="${v}" aria-pressed="${(cur.status||'learning')===v}"${v==='practicing'?' class="stpr"':''}>${t}</button>`).join('')}</div><button id="mReset">Riporta il tono a 0</button><button id="mCopy">Copia testo e accordi</button>`:''}<button id="mBk">Copia backup di tutte le canzoni</button>${PWA?'<button id="mBkF">Salva backup su file</button>':''}<button id="mImp">Importa backup</button>${OFF||PWA?'':'<button id="mOff">Scarica versione offline (solo consultazione)</button>'}</div><p class="hint">${OFF?'Versione offline: solo consultazione. Per aggiungere o modificare canzoni usa l\'app online e scarica di nuovo questo file.':mode==='cloud'?'Le canzoni sono salvate nel tuo account: le ritrovi su qualsiasi dispositivo.':'Le canzoni sono salvate solo su questo dispositivo.'}</p><div class="row"><button class="btn sec" id="cl">Chiudi</button></div>`;
-  $('cl').onclick=closeModal;$('mLook').onclick=lookUI;
+  $('panel').innerHTML=`<h2>Menu</h2><div class="menu"><button id="mMan">✏️ Aggiungi manualmente</button><button id="mTune">🎸 Accordatore</button><button id="mLook">Aspetto: tema e colore accordi</button>${inSong?`<p class="hint" style="margin:8px 0 2px">Stato della canzone</p><div class="stbtns" id="mLearn">${[['learning','Da imparare'],['practicing','In esercizio'],['learned','Imparata']].map(([v,t])=>`<button data-st="${v}" aria-pressed="${(cur.status||'learning')===v}"${v==='practicing'?' class="stpr"':''}>${t}</button>`).join('')}</div><button id="mReset">Riporta il tono a 0</button><button id="mCopy">Copia testo e accordi</button>`:''}<button id="mBk">Copia backup di tutte le canzoni</button>${PWA?'<button id="mBkF">Salva backup su file</button>':''}<button id="mImp">Importa backup</button>${OFF||PWA?'':'<button id="mOff">Scarica versione offline (solo consultazione)</button>'}</div><p class="hint">${OFF?'Versione offline: solo consultazione. Per aggiungere o modificare canzoni usa l\'app online e scarica di nuovo questo file.':mode==='cloud'?'Le canzoni sono salvate nel tuo account: le ritrovi su qualsiasi dispositivo.':'Le canzoni sono salvate solo su questo dispositivo.'}</p><div class="row"><button class="btn sec" id="cl">Chiudi</button></div>`;
+  $('cl').onclick=closeModal;$('mLook').onclick=lookUI;$('mTune').onclick=tunerUI;
   if(inSong){$('mLearn').onclick=e=>{const b=e.target.closest('button[data-st]');if(!b)return;changeSong({status:b.dataset.st});closeModal()};$('mReset').onclick=()=>{changeSong({tr:0,capo:0});closeModal()};$('mCopy').onclick=()=>copy(cur.title+(cur.artist?' – '+cur.artist:'')+'\n\n'+$('sheet').textContent)}
   $('mMan').onclick=()=>{closeModal();location.hash='new'};
   $('mBk').onclick=()=>copy(backupJSON());
   $('mImp').onclick=importUI;if($('mBkF'))$('mBkF').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupJSON()],{type:'application/json'}));a.download='canzoniere-sergio-backup.json';a.click()};if($('mOff'))$('mOff').onclick=exportOffline;openModal()}
-function backupJSON(){return JSON.stringify({app:'canzoni',v:1,songs:songs.map(({id,title,artist,status,notes,spotify,source,body,tr,capo,created})=>({id,title,artist,status,notes,spotify,source,body,tr,capo,created}))})}
+/* ---------- accordatore ---------- */
+let TN=null;document.addEventListener('visibilitychange',()=>{if(document.hidden&&TN){stopTuner();const g=document.getElementById('tnGo');if(g)g.textContent='🎤 Avvia accordatore'}});
+function stopTuner(){if(!TN)return;TN.on=false;try{TN.stream.getTracks().forEach(t=>t.stop())}catch{}try{TN.src.disconnect()}catch{}TN=null}
+function tunerUI(){const IT=['DO','DO#','RE','RE#','MI','FA','FA#','SOL','SOL#','LA','LA#','SI'],ENN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],NN=prefs.nota==='en'?ENN:IT;
+  const STR=[[40,'6ª'],[45,'5ª'],[50,'4ª'],[55,'3ª'],[59,'2ª'],[64,'1ª']];
+  $('panel').innerHTML=`<h2>Accordatore</h2><div class="tun"><div class="tnn" id="tnN">–</div><div class="tnm"><div class="tnz"></div><div class="tnk" id="tnK"></div></div><div class="tnl"><span>Calante</span><span>Intonato</span><span>Crescente</span></div><div class="tns" id="tnS">Premi «Avvia» e suona una corda</div></div><div class="row" style="justify-content:center"><button class="btn" id="tnGo">🎤 Avvia accordatore</button></div><p class="hint" style="text-align:center;margin:10px 0 4px">Oppure a orecchio: tocca una corda e senti la nota giusta</p><div class="tnb" id="tnB">${STR.map(([m,c])=>`<button data-m="${m}"><b>${NN[m%12]}</b><small>${c} corda</small></button>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn sec" id="cl">Chiudi</button></div>`;
+  $('cl').onclick=closeModal;
+  $('tnB').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();pluck(AC,+b.dataset.m,AC.currentTime+.03)}catch{toast('Audio non disponibile')}};
+  $('tnGo').onclick=async()=>{if(TN){stopTuner();$('tnGo').textContent='🎤 Avvia accordatore';$('tnS').textContent='Accordatore fermo';return}
+    try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')await AC.resume();
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      const src=AC.createMediaStreamSource(stream),an=AC.createAnalyser();an.fftSize=4096;src.connect(an);
+      TN={on:true,stream,src,an,buf:new Float32Array(an.fftSize),hist:[],quiet:0};$('tnGo').textContent='⏹ Ferma';$('tnS').textContent='Suona una corda…';loop()}
+    catch(e){$('tnS').textContent='Microfono non disponibile: controlla di aver premuto «Consenti». Puoi accordare a orecchio con i tasti qui sotto.'}};
+  function detect(b,sr){let rms=0;for(const v of b)rms+=v*v;rms=Math.sqrt(rms/b.length);if(rms<.01)return-1;
+    const n=b.length,minL=Math.floor(sr/1000),maxL=Math.floor(sr/65),c=new Float32Array(maxL+2);
+    for(let l=minL;l<=maxL+1;l++){let s=0,e1=0,e2=0;for(let i=0;i<n-l;i++){s+=b[i]*b[i+l];e1+=b[i]*b[i];e2+=b[i+l]*b[i+l]}c[l]=s/Math.sqrt(e1*e2||1)}
+    let best=-1,bv=0;for(let l=minL+1;l<=maxL;l++){if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>.85){best=l;bv=c[l];break}}
+    if(best<0){for(let l=minL+1;l<=maxL;l++)if(c[l]>bv){bv=c[l];best=l}if(bv<.9)return-1}
+    const a=c[best-1],m=c[best],z=c[best+1],d=a-2*m+z,sh=d?(a-z)/(2*d):0;return sr/(best+sh)}
+  function loop(){if(!TN||!TN.on||!$('tnN'))return stopTuner();TN.an.getFloatTimeDomainData(TN.buf);const f=detect(TN.buf,AC.sampleRate);
+    if(f>0){TN.quiet=0;TN.hist.push(f);if(TN.hist.length>5)TN.hist.shift();const s=[...TN.hist].sort((x,y)=>x-y),fm=s[s.length>>1];
+      const mf=69+12*Math.log2(fm/440),m=Math.round(mf),ct=Math.round((mf-m)*100),ok=Math.abs(ct)<=5;
+      const near=STR.reduce((p,q)=>Math.abs(q[0]-mf)<Math.abs(p[0]-mf)?q:p);
+      $('tnN').textContent=NN[((m%12)+12)%12];$('tnN').className='tnn'+(ok?' ok':'');
+      $('tnK').style.left=(50+Math.max(-50,Math.min(50,ct)))+'%';$('tnK').className='tnk'+(ok?' ok':'');
+      $('tnS').textContent=(ok?'✅ Intonato':ct<0?'⬆ Calante: tira un po\' la corda':'⬇ Crescente: allenta un po\' la corda')+` (${ct>0?'+':''}${ct} cent) · ${fm.toFixed(1)} Hz · più vicina: ${NN[near[0]%12]} ${near[1]} corda`}
+    else if(++TN.quiet>40){TN.hist=[];$('tnS').textContent='Suona una corda…'}
+    requestAnimationFrame(loop)}
+  openModal()}
+function backupJSON(
+){return JSON.stringify({app:'canzoni',v:1,songs:songs.map(({id,title,artist,status,notes,spotify,source,body,tr,capo,created})=>({id,title,artist,status,notes,spotify,source,body,tr,capo,created}))})}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiato')}catch{toast('Copia non riuscita')}}
 function askUI(){$('panel').innerHTML=`<h2>Chiedi canzoni a Daniele</h2><form id="askF"><label for="askT">Scrivi i titoli (e se vuoi il cantante), una per riga</label><textarea id="askT" style="min-height:25vh" placeholder="Es.&#10;Il pescatore - De André&#10;Vita spericolata - Vasco"></textarea><p class="hint">Premi Invia: si apre WhatsApp col messaggio pronto. Poi premi la freccia verde.</p><div class="row"><button class="btn" type="submit" style="background:#25D366;color:#fff;border:0">Invia su WhatsApp</button><button class="btn sec" type="button" id="askNo">Annulla</button></div></form>`;
   $('askNo').onclick=closeModal;$('askF').onsubmit=e=>{e.preventDefault();const t=$('askT').value.trim();if(!t){toast('Scrivi almeno un titolo');return}
@@ -463,5 +502,6 @@ function renderAfterLoad(){const h=location.hash.slice(1);if(!$('vSong').classLi
 }
 </script>
 <script>(function(){var t=document.getElementById('tools');if(!t)return;var u=function(){document.documentElement.style.setProperty('--toolsH',(t.classList.contains('hide')?0:t.offsetHeight)+'px')};if(window.ResizeObserver)new ResizeObserver(u).observe(t);new MutationObserver(u).observe(t,{attributes:true,attributeFilter:['class']});addEventListener('resize',u);u()})()</script>
+<script>(function(){if(!('wakeLock' in navigator))return;var w=null;function want(){return /^#song-/.test(location.hash)&&document.visibilityState==='visible'}async function sync(){if(want()){if(!w){try{w=await navigator.wakeLock.request('screen');w.addEventListener('release',function(){w=null})}catch(e){w=null}}}else if(w){try{await w.release()}catch(e){}w=null}}addEventListener('hashchange',sync);document.addEventListener('visibilitychange',sync);addEventListener('pageshow',sync);document.addEventListener('click',function(){if(want()&&!w)sync()},true);sync()})()</script>
 </body>
 </html>
