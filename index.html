@@ -135,8 +135,8 @@ svg.dg text{font-family:Archivo,sans-serif}
   <ul class="songs" id="songs"></ul>
   <div class="empty hide" id="empty"></div>
   <p class="status" id="status">Caricamento…</p>
-  <div style="text-align:center;margin:6px 0 90px"><button class="btn" id="askBtn" style="background:#25D366;color:#fff;border:0">💬 Chiedi canzoni a Daniele</button></div>
-  <button class="fab" id="add" aria-label="Nuova canzone"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <div style="height:90px"></div>
+  <button class="fab" id="add" aria-label="Chiedi canzoni a Daniele" style="background:#25D366"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 00-7.8 13.5L3 21l4.6-1.2A9 9 0 1012 3z" fill="#fff" stroke="none"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.5-2-1.5-2.5-2.5l.8-1-1-2z" fill="#25D366" stroke="none"/></svg></button>
 </main>
 
 <main id="vSong" class="hide">
@@ -271,7 +271,7 @@ function renderList(){
   $('songs').innerHTML=l.map(s=>{const k=firstChord(s.body);return`<li><a href="#song-${esc(s.id)}"><span class="av${s.status==='learned'?' ok':s.status==='practicing'?' pr':''}">${esc(k?chordText(k,shiftOf(s),s,true):'♪')}</span><span class="t"><b>${esc(s.title)}</b><span>${esc(s.artist||'—')}</span></span></a></li>`}).join('');
   $('count').textContent=l.length+(l.length===1?' canzone':' canzoni');
   const e=$('empty');e.classList.toggle('hide',l.length>0);
-  if(!songs.length&&mode!=='loading'){e.innerHTML='Il catalogo è vuoto.<br><br><button class="btn" id="impEmpty">Importa le mie canzoni</button><br><br>oppure tocca + per scriverne una.';$('impEmpty').onclick=importUI}else e.textContent=songs.length?'Nessuna canzone trovata.':'Carico il catalogo…';
+  if(!songs.length&&mode!=='loading'){e.innerHTML='Il catalogo è vuoto.<br><br><button class="btn" id="impEmpty">Importa le mie canzoni</button><br><br>Per chiedere nuove canzoni a Daniele tocca il tasto verde in basso.';$('impEmpty').onclick=importUI}else e.textContent=songs.length?'Nessuna canzone trovata.':'Carico il catalogo…';
   document.querySelectorAll('#chips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===prefs.filter));
   $('sort').value=prefs.sort;
   $('artists').innerHTML=[...new Set(songs.map(s=>s.artist).filter(Boolean))].map(a=>`<option value="${esc(a)}">`).join('');
@@ -370,7 +370,7 @@ addEventListener('hashchange',route);
 /* ---------- events ---------- */
 $('back').onclick=()=>{if(!$('vOnline').classList.contains('hide')){location.hash='';return}location.hash=$('vEdit').classList.contains('hide')||!editing?'':'song-'+editing.id};
 $('editBtn').onclick=()=>{location.hash='edit-'+cur.id};
-$('menuBtn').onclick=menu;$('askBtn').onclick=askUI;$('add').onclick=()=>{location.hash='new'};
+$('menuBtn').onclick=menu;$('add').onclick=askUI;
 $('q').oninput=renderList;$('sort').onchange=e=>{prefs.sort=e.target.value;savePrefs();renderList()};
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(b){prefs.filter=b.dataset.f;savePrefs();renderList()}};
 $('scrim').onclick=e=>{if(e.target===$('scrim'))closeModal()};
