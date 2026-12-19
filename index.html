@@ -59,7 +59,8 @@ main{max-width:860px;margin:0 auto;padding:0 14px 120px}
 .oerr{background:var(--card);border-left:3px solid var(--acc);padding:10px 12px;border-radius:6px;margin:12px 0;font-size:15px}
 .status{font-size:12px;color:var(--mute);text-align:center;margin-top:18px}
 /* song */
-.used{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:thin}
+.chg{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;max-height:60vh;overflow-y:auto;margin-bottom:10px}.chg button{background:var(--card,#8881);border:1px solid var(--line);border-radius:12px;padding:6px 4px 2px;text-align:center}.chg b{display:block;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--chord)}
+#used{display:none!important}.used{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:thin}
 .used button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 2px;text-align:center}
 .used b{display:block;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--chord)}
 .notes{background:var(--card);border-left:3px solid var(--acc2);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:15px;white-space:pre-wrap}
@@ -170,7 +171,7 @@ svg.dg text{font-family:Archivo,sans-serif}
     
     <div class="tg"><small>Testo</small><div class="st"><button id="fsM" aria-label="Testo più piccolo">A−</button><output id="fsV">15</output><button id="fsP" aria-label="Testo più grande">A+</button></div></div>
     <div class="tg"><small>Notazione</small><button class="tb" id="nota">DO RE MI</button></div>
-    <div class="tg"><small>Diagrammi</small><button class="tb" id="dgBtn" aria-pressed="true">Sì</button></div>
+    <div class="tg" style="display:none"><small>Diagrammi</small><button class="tb" id="dgBtn" aria-pressed="true">Sì</button></div>
   </div>
 </div>
 
@@ -429,9 +430,11 @@ function strumUI(){if(!cur)return;let pat=(cur.strum&&cur.strum.p)||'',note=(cur
   draw();openModal()}
 
 /* ---------- preferiti, schermo intero, azioni canzone ---------- */
+function chordsUI(){if(!cur)return;const shift=shiftOf(cur);$('panel').innerHTML=`<h2>Accordi della canzone</h2><p class="hint" style="margin:0 0 8px">Tocca un accordo per vederlo grande e ascoltarlo.</p><div class="chg" id="chG">${shown.length?shown.map(([nm,c])=>{const f=shapes((c.r+shift+12)%12,prefs.simp?simpQ(c.q):c.q)[0];return`<button data-c="${esc(nm)}"><b>${esc(nm)}</b>${f?diagram(f,72):''}</button>`}).join(''):'<p>Nessun accordo in questa canzone.</p>'}</div><div class="row" style="justify-content:center"><button class="btn sec" id="cl">Chiudi</button></div>`;
+  $('cl').onclick=closeModal;$('chG').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)showChord(b.dataset.c)};openModal()}
 function renderActs(){const s=cur,a=$('sacts');if(!s||!a)return;{const sp=$('spot');if(sp&&!sp.parentNode.classList.contains('srow')){const r=document.createElement('div');r.className='srow';sp.parentNode.insertBefore(r,sp);r.appendChild(sp);r.appendChild(a)}}const p=s.strum&&/[DUX]/.test(s.strum.p||'')?s.strum.p:'';
-  a.innerHTML=`<button id="aFav" class="${s.fav?'on':''}" aria-pressed="${!!s.fav}" aria-label="Preferita" title="Preferita">${s.fav?'★':'☆'}</button><button id="aStr" class="${p?'on':''}" aria-label="Ritmo di pennata" title="Ritmo di pennata">🎵</button><button id="aFs" aria-label="Schermo intero" title="Schermo intero">⛶</button>`;
-  $('aFav').onclick=()=>{changeSong({fav:!cur.fav});toast(cur.fav?'Aggiunta alle preferite ★':'Tolta dalle preferite')};$('aStr').onclick=strumUI;$('aFs').onclick=fsOn}
+  a.innerHTML=`<button id="aFav" class="${s.fav?'on':''}" aria-pressed="${!!s.fav}" aria-label="Preferita" title="Preferita">${s.fav?'★':'☆'}</button><button id="aCh" aria-label="Accordi della canzone" title="Accordi della canzone">🎵</button><button id="aStr" class="${p?'on':''}" aria-label="Ritmo di pennata" title="Ritmo di pennata">⇅</button><button id="aFs" aria-label="Schermo intero" title="Schermo intero">⛶</button>`;
+  $('aFav').onclick=()=>{changeSong({fav:!cur.fav});toast(cur.fav?'Aggiunta alle preferite ★':'Tolta dalle preferite')};$('aStr').onclick=strumUI;$('aCh').onclick=chordsUI;$('aFs').onclick=fsOn}
 function fsOn(){document.body.classList.add('fsm');try{const r=document.documentElement;(r.requestFullscreen||r.webkitRequestFullscreen).call(r).catch(()=>{})}catch{}}
 function fsOff(){document.body.classList.remove('fsm');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('fsm')});
