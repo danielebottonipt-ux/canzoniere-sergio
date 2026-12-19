@@ -387,7 +387,7 @@ function tunerUI(){const IT=['DO','DO#','RE','RE#','MI','FA','FA#','SOL','SOL#',
     else if(++TN.quiet>40){TN.hist=[];$('tnS').textContent='Suona una corda…'}
     requestAnimationFrame(loop)}
   openModal()}
-var AUTOBK=false;
+var AUTOBK=true;
 /* ---------- metronomo ---------- */
 var MET={on:false,beat:0,next:0,timer:null,lastTap:[]};
 function getAC(){AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
@@ -439,7 +439,7 @@ addEventListener('hashchange',()=>{if(!/^#song-/.test(location.hash))fsOff()});
 
 /* ---------- backup su Google Drive ---------- */
 function bkSig(){return songs.length+':'+songs.reduce((m,s)=>Math.max(m,s.updated||s.created||0),0)}
-async function driveBackup(){const name='canzoniere-backup-'+new Date().toISOString().slice(0,10)+'.json',data=backupJSON();
+async function driveBackup(){const name='canzoniere-sergio-backup-'+new Date().toISOString().slice(0,10)+'.json',data=backupJSON();
   try{const f=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup canzoniere'});bkDone();toast('Scegli «Drive» per salvarlo su Google Drive');return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();bkDone();toast('Backup scaricato: caricalo su Google Drive')}
 function bkDone(){prefs.lastBk=Date.now();prefs.bkSig=bkSig();prefs.bkSnooze=0;savePrefs();const b=$('bkBan');if(b)b.remove()}
